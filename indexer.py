@@ -3,7 +3,7 @@
 Парсит .md файлы, разбивает на смысловые фрагменты,
 создаёт эмбеддинги и сохраняет в ChromaDB.
 """
-
+import pypandoc
 import hashlib
 import re
 from pathlib import Path
@@ -17,6 +17,32 @@ from rich.progress import track
 from config import Config
 
 console = Console()
+
+SUPPORTED_FORMATS = {".md", ".docx", ".html", ".rst", ".tex", ".odt", ".rtf"}
+
+
+def convert_to_markdown(file_path: Path) -> str:
+    """Конвертирует любой поддерживаемый документ в Markdown."""
+    suffix = file_path.suffix.lower()
+
+    if suffix == ".md":
+        return file_path.read_text(encoding="utf-8")
+
+    format_map = {
+        ".docx": "docx",
+        ".html": "html",
+        ".rst":  "rst",
+        ".tex":  "latex",
+        ".epub": "epub",
+        ".odt":  "odt",
+        ".rtf":  "rtf",
+    }
+
+    fmt = format_map.get(suffix)
+    if fmt:
+        return pypandoc.convert_file(str(file_path), "md", format=fmt)
+
+    raise ValueError(f"Неподдерживаемый формат: {suffix}")
 
 def normalize_tables(text: str) -> str:
     """
@@ -236,21 +262,30 @@ def split_into_chunks(text: str, chunk_size: int, overlap: int) -> list[str]:
 
 
 def process_all_documents() -> list[dict]:
-    """Загружает все .md файлы и разбивает на фрагменты."""
     all_chunks = []
 
-    md_files = list(Config.DOCS_DIR.rglob("*.md"))
-    if not md_files:
-        console.print(f"[red]Нет .md файлов в {Config.DOCS_DIR}[/red]")
+    # ── Изменение 1: ищем все поддерживаемые форматы ──
+    all_files = [
+        f for f in Config.DOCS_DIR.rglob("*")
+        if f.suffix.lower() in SUPPORTED_FORMATS
+    ]
+
+    if not all_files:
+        console.print(f"[red]Нет документов в {Config.DOCS_DIR}[/red]")
         return []
 
-    console.print(f"Найдено [cyan]{len(md_files)}[/cyan] файлов")
+    console.print(f"Найдено [cyan]{len(all_files)}[/cyan] файлов")
 
-    for md_file in track(md_files, description="Парсинг файлов"):
-        text = md_file.read_text(encoding="utf-8")
-        rel_path = str(md_file.relative_to(Config.DOCS_DIR))
+    for doc_file in track(all_files, description="Парсинг файлов"):
+        # ── Изменение 2: конвертация вместо прямого чтения ──
+        try:
+            text = convert_to_markdown(doc_file)
+        except Exception as e:
+            console.print(f"[red]Ошибка: {doc_file.name}: {e}[/red]")
+            continue
 
-        # Разбиваем по заголовкам
+        rel_path = str(doc_file.relative_to(Config.DOCS_DIR))
+
         sections = parse_markdown_sections(text, source=rel_path)
 
         # Каждую секцию — на чанки нужного размера

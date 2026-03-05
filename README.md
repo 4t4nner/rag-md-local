@@ -33,14 +33,13 @@
 - 🧠 **Умное разбиение** — по заголовкам Markdown с сохранением иерархии
 - 📋 **Автокопирование** готового промпта в буфер обмена
 - 🖥️ **Только CPU** — не нужен GPU
-- 📦 **3 зависимости** — никаких фреймворков, ~350 строк кода
 
 ## Быстрый старт
 
 ### 1. Клонирование и установка
 
 ```bash
-git clone https://github.com/yourname/rag-local.git
+git clone git@github.com:4t4nner/rag-md-local.git
 cd rag-local
 
 python -m venv .venv
@@ -185,8 +184,9 @@ python indexer.py
 sentence-transformers
 chromadb
 rich
+pypandoc-binary
 ```
 
 ## Лицензия
 
-MIT
+GNU GENERAL PUBLIC LICENSE

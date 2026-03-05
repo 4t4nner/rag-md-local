@@ -3,3 +3,4 @@ sentence-transformers~=3.3.1
 chromadb~=0.5.23
 rich~=13.9.4
 torch~=2.10.0
+pypandoc-binary~=1.16.2
